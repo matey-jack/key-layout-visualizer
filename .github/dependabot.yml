@@ -13,7 +13,6 @@ updates:
           - "@playwright/*"
           - "@testing-library/*"
           - "@types/*"
-          - "dpdm"
           - "jsdom"
           - "npm-check-updates"
           - "typescript"

@@ -7,13 +7,12 @@
   "scripts": {
     "dev": "vite",
     "biome-fix": "biome check --write src/ scripts/",
-    "build": "dpdm --tree false --exit-code circular:1 src && tsc -b && vite build && npx tsx scripts/generate-seo-content.ts",
+    "build": "tsc -b && vite build && npx tsx scripts/generate-seo-content.ts",
     "preview": "vite preview",
     "test": "node ./node_modules/vitest/vitest.mjs run",
     "tests": "vitest run",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
-    "circularity-check": "dpdm --tree false src",
     "update-interactive": "npm-check-updates -i"
   },
   "dependencies": {
@@ -29,12 +28,11 @@
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/preact": "3.2.4",
     "@types/node": "26.5.1",
-    "dpdm": "4.3.0",
     "jsdom": "30.0.1",
     "npm-check-updates": "23.1.0",
+    "tsx": "4.23.13",
     "typescript": "7.0.2",
     "vite": "8.2.6",
-    "vitest": "4.1.11",
-    "tsx": "4.23.13"
+    "vitest": "4.1.11"
   }
 }

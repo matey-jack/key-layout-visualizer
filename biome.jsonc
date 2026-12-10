@@ -29,6 +29,9 @@
         "useLiteralKeys": "off",
         // this is not more complex, but rather syntactically safer. '/' is for division and comments!
         "useRegexLiterals": "off"
+      },
+      "suspicious": {
+        "noImportCycles": "error"
       }
     }
   },

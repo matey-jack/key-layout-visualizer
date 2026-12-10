@@ -25,9 +25,10 @@ and Preact-only APIs (signals, `@testing-library/preact`) are the ones to reach 
 A fresh checkout needs `npm ci` before any of this works.
 
 - `npm test` - the unit tests. It transpiles without typechecking, so it happily runs code that does not compile.
-- `npm run build` - the actual gate: circular-import check (dpdm), `tsc -b`, vite build, SEO content generation.
+- `npm run build` - the actual gate: `tsc -b`, vite build, SEO content generation.
   Run it before calling a change done, or a type error reaches CI unseen.
-- `npx biome check src/ scripts/` - lint. (`npm run biome-fix` is the same thing with `--write`.)
+- `npx biome check src/ scripts/` - lint, including the circular-import check.
+  (`npm run biome-fix` is the same thing with `--write`.)
 - `npm run e2e` - the Playwright tests in `e2e/`. Set `PLAYWRIGHT_CHROMIUM_PATH` if the environment brings its own
   Chromium instead of Playwright's own download.
 - `npm run e2e:ui` - UI mode for debugging, only for human use!
