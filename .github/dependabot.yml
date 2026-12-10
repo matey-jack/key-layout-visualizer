@@ -7,17 +7,26 @@ updates:
       day: "monday"
     open-pull-requests-limit: 5
     groups:
-      dev-tooling:
+      unit-tests:
+        # vitest has vite as a peer dependency, so a vite major needs a vitest update in the same PR
+        patterns:
+          - "vitest"
+          - "@vitest/*"
+          - "vite"
+          - "jsdom"
+          - "@testing-library/*"
+      e2e:
+        patterns:
+          - "@playwright/*"
+      typescript:
+        patterns:
+          - "typescript"
+          - "@types/*"
+          - "tsx"
+      tooling:
         patterns:
           - "@biomejs/*"
-          - "@playwright/*"
-          - "@testing-library/*"
-          - "@types/*"
-          - "jsdom"
           - "npm-check-updates"
-          - "typescript"
-          - "vite"
-          - "vitest"
       preact:
         patterns:
           - "preact"
