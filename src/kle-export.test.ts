@@ -1,7 +1,7 @@
 import {deserialize, serialize} from '@kcf-hub/kle-serial';
 import {describe, expect, it} from 'vitest';
 import {LayoutType} from './base-model.ts';
-import {ansiIBMLayoutModel} from './layout/ansiLayoutModel.ts';
+import {ansiIBMLayoutModel, createAN65} from './layout/ansiLayoutModel.ts';
 import {ergoboardCentralLayoutModel} from './layout/ergoboardCentralLayoutModel.ts';
 import {ergoboardVerticalEnterLayoutModel} from './layout/ergoboardNarrowLayoutModels.ts';
 import {fillMapping, getKeyPositions} from './layout/layout-functions.ts';
@@ -78,6 +78,19 @@ describe('KLE export', () => {
         const numberRow = keyboard.keys.filter((key) => key.y === 1.5);
         expect(numberRow[0].labels[4]).toBe('`~');
         expect(keyboard.keys.filter((key) => key.labels[4] === 'Esc')).toHaveLength(1);
+    });
+
+    it('puts the knob of a 16u board in as a blank key at the right end of the function row', () => {
+        const model = createAN65(ansiIBMLayoutModel);
+        const keyboard = buildKle(model, qwertyMapping, {type: LayoutType.ANSI, ansiFunctionRow: true})!;
+
+        const functionKeys = keyboard.keys.filter((key) => key.y === 0);
+        expect(functionKeys).toHaveLength(14);
+        const knob = functionKeys[13];
+        expect(knob.labels[4]).toBe('');
+        expect([knob.width, knob.height]).toEqual([1, 1]);
+        const right = (keys: typeof keyboard.keys) => Math.max(...keys.map((key) => key.x + key.width));
+        expect(right([knob])).toBeCloseTo(right(keyboard.keys.filter((key) => key.y === 1.5)));
     });
 
     it('ignores the function row option outside the ANSI family', () => {

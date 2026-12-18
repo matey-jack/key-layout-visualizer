@@ -13,6 +13,7 @@ import {
     functionKeyColor,
     functionRowOffset,
     functionRowPositions,
+    knobMarker,
     withFunctionRowLabels,
 } from './layout/function-row.ts';
 import {
@@ -61,6 +62,7 @@ export function buildKle(layout: LayoutModel, mapping: FlexMapping, options: Par
         : [];
     const topOffset = functionRow ? functionRowOffset : 0;
     const leftEdge = Math.min(...positions.map((p) => p.colPos));
+    // KLE has no round keys, so the knob goes in as a blank key in its place and colour.
     const functionKeys = functionRowKeys.map((pos) => Object.assign(new KleKey(), {
         x: pos.colPos - leftEdge,
         y: 0,
@@ -68,8 +70,9 @@ export function buildKle(layout: LayoutModel, mapping: FlexMapping, options: Par
         height: 1,
         width2: 1,
         height2: 1,
-        labels: ["", "", "", "", pos.label],
-        color: colorClassMap[functionKeyColor(layout, pos.label)] || colorClassMap[""],
+        labels: ["", "", "", "", pos.label === knobMarker ? "" : pos.label],
+        color: colorClassMap[functionKeyColor(layout, pos.label === knobMarker ? "F12" : pos.label)]
+            || colorClassMap[""],
     }));
     const keys = positions.map((pos) => {
         const colorFn = layout.keyColorClass || defaultKeyColor;

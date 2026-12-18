@@ -23,7 +23,7 @@ import {
 } from "./layout-functions.ts";
 import type {KeyLevels} from "../mapping/key-level-functions.ts";
 import {formatDecimal} from '../library/math.ts';
-import {functionKeyColor, functionRowOffset} from "./function-row.ts";
+import {functionKeyColor, functionRowOffset, knobMarker} from "./function-row.ts";
 
 interface KeyboardSvgProps {
     vizType: VisualizationType;
@@ -75,6 +75,13 @@ export const KeyboardSvg = ({vizType, keyMovements, showFrame, totalWidth, hexag
         <svg viewBox={`0 ${-50 - nextTopExtra} ${totalWidth * keyUnit} ${600 + nextTopExtra}`}
              class={`keyboard-svg ${clazz}`}>
             <title>Keyboard Layout Diagram</title>
+            <defs>
+                {/* Shades a knob's cylinder side from its lit top right edge to its bottom left. */}
+                <linearGradient id={knobSideShadeId} x1="1" y1="0" x2="0" y2="1">
+                    <stop offset="0.3" stop-color="black" stop-opacity="0"/>
+                    <stop offset="1" stop-color="black" stop-opacity="0.5"/>
+                </linearGradient>
+            </defs>
             {showFrame && <g className="keyboard-frame-group animating" key={`${nextDims.x}-${nextDims.width}-${nextTopExtra}`} style={frameGroupStyle}>
                 {isLayoutViz(vizType) && <>
                     {/* Left side of frame (isometric) */}
@@ -129,6 +136,8 @@ interface KeyProps {
     prevWidth: number,
     vizType: VisualizationType,
     hexagons?: boolean,
+    // A round knob instead of a keycap; only for unit-size, unlabeled positions.
+    round?: boolean,
     layer?: 'base' | 'label',
     // Shift and AltGr level characters, shown by the key levels visualization.
     shiftLabel?: string,
@@ -137,6 +146,7 @@ interface KeyProps {
 
 const keyUnit = 100;
 const keyPadding = 8;
+const knobSideShadeId = "knob-side-shade";
 // How far a character key's label sits from the left edge of the keycap.
 const keyLabelInset = 20;
 // The AltGr label is smaller and keeps only half that distance from its corner.
@@ -175,8 +185,37 @@ function rowCenterY(row: number, hexagons?: boolean): number {
     return (hexagons ? hexRowPitch : keyUnit) * row + keyUnit / 2;
 }
 
+interface KnobProps {
+    diameter: number;
+    backgroundClass: string;
+    isometric: boolean;
+}
+
+/*
+    The isometric side of a knob is the cylinder its top face sweeps when moved by the same offset as
+    a keycap's sides: the band between the two tangents in that direction, closed by the far half of
+    the moved circle. The gradient across it is what makes it read as round rather than flat.
+ */
+function Knob({diameter, backgroundClass, isometric}: KnobProps) {
+    const r = diameter / 2;
+    const c = r;
+    const t = r / Math.SQRT2;
+    const d = isometric3dOffset;
+    // Tangent points at the lower right and the upper left, perpendicular to the (-d, +d) offset.
+    const side = `M ${c + t} ${c + t} L ${c + t - d} ${c + t + d} ` +
+        `A ${r} ${r} 0 0 1 ${c - t - d} ${c - t + d} L ${c - t} ${c - t} ` +
+        `A ${r} ${r} 0 0 1 ${c + t} ${c + t} Z`;
+    return <>
+        {isometric && <>
+            <path className={"key-outline key-side-left " + backgroundClass} d={side}/>
+            <path className="knob-side-shade" d={side} fill={`url(#${knobSideShadeId})`}/>
+        </>}
+        <circle className={"key-outline " + backgroundClass} cx={c} cy={c} r={r}/>
+    </>;
+}
+
 export function Key(props: KeyProps) {
-    const {row, col, prevRow, prevCol, width, prevWidth, label, height, backgroundClass, ribbonClass, frequencyCircleRadius, showHomeMarker, hexagons, layer = 'base', shiftLabel, altGrLabel} = props;
+    const {row, col, prevRow, prevCol, width, prevWidth, label, height, backgroundClass, ribbonClass, frequencyCircleRadius, showHomeMarker, hexagons, round, layer = 'base', shiftLabel, altGrLabel} = props;
     const rowPitch = hexagons ? hexRowPitch : keyUnit;
     const x = col * keyUnit + keyPadding;
     const y = row * rowPitch + keyPadding;
@@ -257,7 +296,9 @@ export function Key(props: KeyProps) {
         style={groupStyle}
         className={"key-group animating"}>
         {layer === 'base' && <>
-            {hexagons
+            {round
+                ? <Knob diameter={rectWidth} backgroundClass={backgroundClass} isometric={isLayoutViz(props.vizType)}/>
+                : hexagons
                 ? // Flat (non-isometric) regular hexagon; fixed at one unit, so it never resizes.
                 // halfWidth = rectWidth/2 leaves the same inter-key gap as rectangular keys.
                 <polygon
@@ -291,7 +332,7 @@ export function Key(props: KeyProps) {
                 </>}
             {keyRibbon || frequencyCircle || homeMarker}
         </>}
-        {layer === 'label' && <>{text}{shiftText}{altGrText}</>}
+        {layer === 'label' && !round && <>{text}{shiftText}{altGrText}</>}
     </g>
 }
 
@@ -335,12 +376,16 @@ export function FunctionRow({layoutModel, keyMovements, vizType}: FunctionRowPro
     const layers: ('base' | 'label')[] = ['base', 'label'];
     return layers.map((layer) => keyMovements.map((movement) => {
         const {label} = movement.next ?? movement.prev!;
+        const knob = label === knobMarker;
         const keySizeViz = vizType === VisualizationType.LayoutKeySize;
         const newRow = movement.next?.row ?? getEntryOrExitRow(movement.prev!.row);
         const newCol = movement.next?.colPos ?? movement.prev!.colPos;
         return <Key
-            label={keySizeViz ? "" : label}
-            backgroundClass={keySizeViz ? (getKeySizeClass(1) ?? "") : functionKeyColor(layoutModel, label)}
+            label={keySizeViz || knob ? "" : label}
+            // The knob takes the colour of the key next to it.
+            backgroundClass={keySizeViz ? (getKeySizeClass(1) ?? "")
+                : functionKeyColor(layoutModel, knob ? "F12" : label)}
+            round={knob}
             row={newRow}
             col={newCol}
             width={1}
