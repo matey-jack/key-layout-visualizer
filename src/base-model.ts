@@ -353,6 +353,10 @@ export interface LayoutModel extends RenderableLayoutModel {
     // See `colloquialiseCharMap` in mapping/key-levels.ts and docs/key-levels.md.
     colloquialCycles?: Partial<Record<KeymapTypeId, string[]>>;
 
+    // With the function row shown, Esc moves up there and `~ takes its place. Where `~ was already on
+    // the board, its old spot gets this label, or otherwise Delete or Insert (see layout/function-row.ts).
+    backtickReplacement?: string;
+
     // cumulative values relative to home row
     staggerOffsets: number[];
     symmetricStagger: boolean;

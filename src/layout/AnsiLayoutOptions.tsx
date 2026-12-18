@@ -16,7 +16,7 @@ export interface AnsiLayoutOptionsProps {
 const naturallyWideVariants = [AnsiVariant.XHKB];
 
 export function AnsiLayoutOptions({options, setOption, mapping}: AnsiLayoutOptionsProps) {
-    const {ansiWide, ansiVariant, ansiSplit, thumbsUpVariant} = options;
+    const {ansiWide, ansiVariant, ansiSplit, ansiFunctionRow, thumbsUpVariant} = options;
     const wideDisabled = onlySupportsWide(mapping.value) || naturallyWideVariants.includes(ansiVariant);
     // The 16/5 has its arrow keys where the split would go.
     const splitDisabled = (ansiVariant === AnsiVariant.HHKB) ||
@@ -98,6 +98,9 @@ export function AnsiLayoutOptions({options, setOption, mapping}: AnsiLayoutOptio
                                    checked={ansiSplit}
                                    onChange={(split) => setOption({ansiSplit: split})}
                                    disabled={splitDisabled}/>
+                <CheckboxWithLabel label="include function row"
+                                   checked={ansiFunctionRow}
+                                   onChange={(functionRow) => setOption({ansiFunctionRow: functionRow})}/>
                 <CheckboxWithLabel label="use wide key mapping"
                                    checked={ansiWide}
                                    onChange={(wide) => setOption({ansiWide: wide})}

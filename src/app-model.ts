@@ -90,6 +90,8 @@ export interface LayoutOptions {
     // but fits here, since the ansiWideLayout is an actual LayoutModel instance.
     ansiWide: boolean;
     thumbsUpVariant: ThumbsUpVariant;
+    // Shown only on screen and in the KLE export, not part of the layout models.
+    ansiFunctionRow: boolean;
 
     // only one for the Harmonic family
     harmonicVariant: HarmonicVariant;
@@ -118,6 +120,10 @@ export interface LayoutOptions {
 
 export function isSplit(opts: Partial<LayoutOptions>) {
     return opts.ansiSplit || opts.type === LayoutType.Ergosplit;
+}
+
+export function hasFunctionRow(opts: Partial<LayoutOptions>) {
+    return opts.type === LayoutType.ANSI && !!opts.ansiFunctionRow;
 }
 
 export interface AppState {

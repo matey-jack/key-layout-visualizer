@@ -288,9 +288,10 @@ function updateUrlParams(
         case LayoutType.ANSI:
             params.set("split", layout.ansiSplit ? "1" : "0");
             params.set("wide", layout.ansiWide ? "1" : "0");
+            params.set("frow", layout.ansiFunctionRow ? "1" : "0");
             params.set("ansi", layout.ansiVariant.toString());
             params.set("thumbsUp", layout.thumbsUpVariant.toString());
-            subLayout = AnsiVariant[layout.ansiVariant] + (layout.ansiWide ? "+wide" : "") + (layout.ansiSplit ? "+split" : "") + (layout.ansiVariant === AnsiVariant.XHKB ? "+" + ThumbsUpVariant[layout.thumbsUpVariant] : "");
+            subLayout = AnsiVariant[layout.ansiVariant] + (layout.ansiWide ? "+wide" : "") + (layout.ansiSplit ? "+split" : "") + (layout.ansiFunctionRow ? "+frow" : "") + (layout.ansiVariant === AnsiVariant.XHKB ? "+" + ThumbsUpVariant[layout.thumbsUpVariant] : "");
             break;
         case LayoutType.Harmonic:
             params.set("harmonic", layout.harmonicVariant.toString());
@@ -385,6 +386,7 @@ export function createAppState(): AppState {
         ansiVariant,
         ansiSplit: s2b(params.get("split")) ?? false,
         ansiWide: s2b(params.get("wide")) ?? false,
+        ansiFunctionRow: s2b(params.get("frow")) ?? false,
         thumbsUpVariant: s2i(params.get("thumbsUp"))
             // 'thumbsUp16' is the older, boolean version of this parameter.
             ?? (s2b(params.get("thumbsUp16")) ? ThumbsUpVariant.TU16 : null)

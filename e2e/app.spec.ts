@@ -79,6 +79,20 @@ test.describe('Keyboard Layout Visualizer', () => {
     await expect(detailsArea).toBeVisible();
   });
 
+  test('should show the function row on ANSI boards when asked to', async ({ page }) => {
+    const keyLabels = page.locator('svg.keyboard-svg text.key-label');
+    await expect(keyLabels.filter({ hasText: /^F12$/ })).toHaveCount(0);
+
+    await page.getByLabel('include function row').check();
+
+    for (const label of ['Esc', 'F1', 'F6', 'F12']) {
+      await expect(keyLabels.filter({ hasText: new RegExp(`^${label}$`) })).toHaveCount(1);
+    }
+    // The number row's Esc spot now holds `~ (QWERTY has it there anyway).
+    await expect(keyLabels.filter({ hasText: /^`~$/ })).toHaveCount(1);
+    expect(new URLSearchParams(new URL(page.url()).hash.slice(1)).get('frow')).toBe('1');
+  });
+
   test('should have mappings present in the list', async ({ page }) => {
     const mappingRows = page.locator('table.mapping-list tbody tr');
     const count = await mappingRows.count();

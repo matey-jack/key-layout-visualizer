@@ -374,6 +374,22 @@ describe("URL hash parameters", () => {
         const params = new URLSearchParams(window.location.hash.slice(1));
         expect(params.get("epRightRet")).toBe("0");
     });
+
+    it("parses the function row option from window.location.hash and serializes it back", () => {
+        // given
+        window.location.hash = "#layout=0&frow=1";
+        const appState = createAppState();
+
+        // then
+        expect(appState.layout.value.ansiFunctionRow).toBe(true);
+
+        // when
+        appState.setLayout({ansiFunctionRow: false});
+
+        // then
+        const params = new URLSearchParams(window.location.hash.slice(1));
+        expect(params.get("frow")).toBe("0");
+    });
 });
 
 /*
