@@ -6,24 +6,33 @@
     So it is drawn from a key position list of its own and never joins the board's main one,
     whose rows index the model's matrices.
 
-    Geometry: always 13 keys of 1u that span the number row's whole width. Whatever width is
-    left over goes into three equal gaps that set Esc apart and group F1-F12 in fours, so the
-    13u boards have no gaps at all.
+    Geometry: always 13 keys of 1u, plus a round 1u knob at the right end on the 16u boards, that
+    span the number row's whole width. Whatever width is left over goes into equal gaps that set
+    Esc apart, group F1-F12 in fours and set the knob apart, so the 13u boards have no gaps at all.
  */
 import {KeyboardRows, type KeyPosition, type LayoutModel} from "../base-model.ts";
 import {sum} from "../library/math.ts";
 import {draws} from "../mapping/key-level-functions.ts";
 import {defaultKeyColor, getKeyPositions} from "./layout-functions.ts";
 
+// Not a label to show: it marks the position of the knob, which carries no label.
+export const knobMarker = "knob";
+
 const functionKeyGroups = [["Esc"], ["F1", "F2", "F3", "F4"], ["F5", "F6", "F7", "F8"], ["F9", "F10", "F11", "F12"]];
-const functionKeyCount = sum(functionKeyGroups.map((g) => g.length));
+
+const numberRowWidth = (model: LayoutModel) =>
+    sum(model.keyWidths[KeyboardRows.Number].map((w) => w ?? 1));
+
+function functionRowGroups(model: LayoutModel): string[][] {
+    return numberRowWidth(model) >= 16 ? [...functionKeyGroups, [knobMarker]] : functionKeyGroups;
+}
 
 // In rows of the main board: one key height plus the 0.5u gap above the number row.
 export const functionRowOffset = 1.5;
 
 export function functionRowGap(model: LayoutModel): number {
-    const numberRowWidth = sum(model.keyWidths[KeyboardRows.Number].map((w) => w ?? 1));
-    return (numberRowWidth - functionKeyCount) / (functionKeyGroups.length - 1);
+    const groups = functionRowGroups(model);
+    return (numberRowWidth(model) - sum(groups.map((g) => g.length))) / (groups.length - 1);
 }
 
 /*
@@ -44,7 +53,7 @@ export function functionRowPositions(model: LayoutModel, split: boolean, totalWi
     const gap = functionRowGap(model);
     const labels: (string | null)[] = [];
     const keyWidths: number[] = [];
-    functionKeyGroups.forEach((group, i) => {
+    functionRowGroups(model).forEach((group, i) => {
         if (i > 0) {
             labels.push(null);
             keyWidths.push(gap);

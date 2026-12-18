@@ -3,8 +3,14 @@ import {AnsiVariant, type LayoutOptions, ThumbsUpVariant} from "../app-model.ts"
 import {type LayoutModel, LayoutType} from "../base-model.ts";
 import {getLayoutModel} from "../layout-selection.ts";
 import {qwertyMapping} from "../mapping/baseMappings.ts";
-import {ansiIBMLayoutModel, createApple, splitSpaceBar} from "./ansiLayoutModel.ts";
-import {functionRowGap, functionRowOffset, functionRowPositions, withFunctionRowLabels} from "./function-row.ts";
+import {ansiIBMLayoutModel, createAN65, createApple, splitSpaceBar} from "./ansiLayoutModel.ts";
+import {
+    functionRowGap,
+    functionRowOffset,
+    functionRowPositions,
+    knobMarker,
+    withFunctionRowLabels,
+} from "./function-row.ts";
 import {defaultTotalWidth, fillMapping, getKeyPositions} from "./layout-functions.ts";
 import {xhkb13LayoutModel, xhkb14LayoutModel, xhkb15LayoutModel, xhkb16LayoutModel} from "./xhkbLayoutModel.ts";
 
@@ -18,8 +24,8 @@ describe("functionRowPositions", () => {
         [createApple(ansiIBMLayoutModel), 0.5],
         [ansiIBMLayoutModel, 2 / 3],
         [xhkb15LayoutModel, 2 / 3],
-        [xhkb16LayoutModel, 1],
-    ])("puts the leftover width of $0.name into three equal gaps", (model, gap) => {
+        [xhkb16LayoutModel, 0.5],
+    ])("puts the leftover width of $0.name into equal gaps", (model, gap) => {
         expect(functionRowGap(model)).toBeCloseTo(gap);
     });
 
@@ -60,6 +66,28 @@ describe("functionRowPositions", () => {
         const pos = (label: string) => row.find((p) => p.label === label)!.colPos;
         expect(pos("F7") - pos("F6")).toBeGreaterThan(pos("F6") - pos("F5"));
     });
+
+    it.each([
+        ["AN65", createAN65(ansiIBMLayoutModel)],
+        ["Thumbs Up 16/5", xhkb16LayoutModel],
+    ])("ends the row of the 16u %s with a knob flush with the number row", (_name, model) => {
+        const row = functionRowPositions(model, false, defaultTotalWidth);
+        const numberRow = getKeyPositions(model, false, fillMapping(model, qwertyMapping)!)
+            .filter((p) => p.row === 0);
+        const lastNumberKey = numberRow[numberRow.length - 1];
+
+        expect(row.map((p) => p.label)).toEqual(
+            ["Esc", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", knobMarker]
+        );
+        expect(row[13].colPos + 1).toBeCloseTo(lastNumberKey.colPos + lastNumberKey.keyCapWidth);
+        // four gaps of 0.5u: before F1, F5, F9 and the knob
+        expect(row[13].colPos - row[12].colPos).toBeCloseTo(1.5);
+    });
+
+    it.each([xhkb13LayoutModel, xhkb14LayoutModel, xhkb15LayoutModel, createApple(ansiIBMLayoutModel)])(
+        "has no knob on the narrower $name", (model) => {
+            expect(labels(model, false)).not.toContain(knobMarker);
+        });
 
     it("keeps the key order on a split board", () => {
         expect(labels(xhkb15LayoutModel, true)).toEqual(labels(xhkb15LayoutModel, false));
