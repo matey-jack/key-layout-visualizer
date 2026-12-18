@@ -1,5 +1,6 @@
 import {deserialize, serialize} from '@kcf-hub/kle-serial';
 import {describe, expect, it} from 'vitest';
+import {LayoutType} from './base-model.ts';
 import {ansiIBMLayoutModel} from './layout/ansiLayoutModel.ts';
 import {ergoboardCentralLayoutModel} from './layout/ergoboardCentralLayoutModel.ts';
 import {ergoboardVerticalEnterLayoutModel} from './layout/ergoboardNarrowLayoutModels.ts';
@@ -55,6 +56,34 @@ describe('KLE export', () => {
             .toEqual(keyboard.keys.map((key) => [key.x, key.y, key.width, key.height, key.color]));
         expect(restored.keys.map((key) => key.labels.find((label) => label)))
             .toEqual(keyboard.keys.map((key) => key.labels[4] || undefined));
+    });
+
+    it('puts the function row on top and the board below it', () => {
+        const plain = buildKle(ansiIBMLayoutModel, qwertyMapping, {type: LayoutType.ANSI})!;
+        const keyboard = buildKle(ansiIBMLayoutModel, qwertyMapping, {type: LayoutType.ANSI, ansiFunctionRow: true})!;
+
+        const functionKeys = keyboard.keys.slice(0, 13);
+        expect(functionKeys.map((key) => key.labels[4])).toEqual(
+            ['Esc', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12']
+        );
+        expect(functionKeys.every((key) => key.y === 0)).toBe(true);
+        const board = keyboard.keys.slice(13);
+        expect(board.map((key) => key.y)).toEqual(plain.keys.map((key) => key.y + 1.5));
+        expect(Math.min(...keyboard.keys.map((key) => key.x))).toBe(0);
+    });
+
+    it('moves Esc into the function row and puts `~ in its place', () => {
+        const keyboard = buildKle(ansiIBMLayoutModel, qwertyMapping, {type: LayoutType.ANSI, ansiFunctionRow: true})!;
+
+        const numberRow = keyboard.keys.filter((key) => key.y === 1.5);
+        expect(numberRow[0].labels[4]).toBe('`~');
+        expect(keyboard.keys.filter((key) => key.labels[4] === 'Esc')).toHaveLength(1);
+    });
+
+    it('ignores the function row option outside the ANSI family', () => {
+        const keyboard = buildKle(ergoboardCentralLayoutModel, colemakMapping, {ansiFunctionRow: true})!;
+
+        expect(keyboard.keys.some((key) => key.labels[4] === 'F1')).toBe(false);
     });
 
     it('has nothing to offer for a mapping the layout cannot hold', () => {

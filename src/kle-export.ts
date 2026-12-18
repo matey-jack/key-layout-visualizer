@@ -7,9 +7,22 @@
     a build spec needs the key sizes and positions, and those levels are easier to read in the app.
  */
 import {KleKey, KleKeyboard, KleKeyboardMetadata, serialize} from '@kcf-hub/kle-serial';
-import {isSplit, type LayoutOptions} from './app-model.ts';
+import {hasFunctionRow, isSplit, type LayoutOptions} from './app-model.ts';
 import type {FlexMapping, KeyboardRows, LayoutModel} from './base-model.ts';
-import {defaultKeyColor, fillMapping, getKeyPositions, isHomeKey, keyCapHeight} from './layout/layout-functions.ts';
+import {
+    functionKeyColor,
+    functionRowOffset,
+    functionRowPositions,
+    withFunctionRowLabels,
+} from './layout/function-row.ts';
+import {
+    defaultKeyColor,
+    defaultTotalWidth,
+    fillMapping,
+    getKeyPositions,
+    isHomeKey,
+    keyCapHeight,
+} from './layout/layout-functions.ts';
 
 /*
     KLE stores a colour per key, so the classes of the plain layout visualization are resolved here
@@ -37,11 +50,27 @@ const metadata = (layout: LayoutModel, mapping: FlexMapping): KleKeyboardMetadat
  * Returns null for a mapping that does not fit the layout, which is `fillMapping`'s way of saying so.
  */
 export function buildKle(layout: LayoutModel, mapping: FlexMapping, options: Partial<LayoutOptions>): KleKeyboard | null {
-    const charMap = fillMapping(layout, mapping);
-    if (!charMap) return null;
+    const filled = fillMapping(layout, mapping);
+    if (!filled) return null;
 
-    const positions = getKeyPositions(layout, isSplit(options), charMap);
+    const functionRow = hasFunctionRow(options);
+    const charMap = functionRow ? withFunctionRowLabels(filled, layout) : filled;
+    const positions = getKeyPositions(layout, isSplit(options), charMap, defaultTotalWidth);
+    const functionRowKeys = functionRow
+        ? functionRowPositions(layout, isSplit(options), defaultTotalWidth)
+        : [];
+    const topOffset = functionRow ? functionRowOffset : 0;
     const leftEdge = Math.min(...positions.map((p) => p.colPos));
+    const functionKeys = functionRowKeys.map((pos) => Object.assign(new KleKey(), {
+        x: pos.colPos - leftEdge,
+        y: 0,
+        width: 1,
+        height: 1,
+        width2: 1,
+        height2: 1,
+        labels: ["", "", "", "", pos.label],
+        color: colorClassMap[functionKeyColor(layout, pos.label)] || colorClassMap[""],
+    }));
     const keys = positions.map((pos) => {
         const colorFn = layout.keyColorClass || defaultKeyColor;
         const colorClass = isHomeKey(layout, pos.row, pos.col)
@@ -51,7 +80,7 @@ export function buildKle(layout: LayoutModel, mapping: FlexMapping, options: Par
 
         return Object.assign(new KleKey(), {
             x: pos.colPos - leftEdge,
-            y: pos.row,
+            y: pos.row + topOffset,
             width: pos.keyCapWidth,
             height,
             // The secondary rectangle describes the notch of an L-shaped key, of which we have none.
@@ -69,7 +98,7 @@ export function buildKle(layout: LayoutModel, mapping: FlexMapping, options: Par
 
     const keyboard = new KleKeyboard();
     keyboard.meta = metadata(layout, mapping);
-    keyboard.keys = keys;
+    keyboard.keys = [...functionKeys, ...keys];
     return keyboard;
 }
 

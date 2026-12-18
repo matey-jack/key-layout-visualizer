@@ -37,9 +37,38 @@
 @keyframes keyboardFrameResize {
     from {
         width: var(--from-width);
+        height: var(--from-height);
     }
     to {
         width: var(--to-width);
+        height: var(--to-height);
+    }
+}
+
+.keyboard-frame-side-left.animating {
+    animation: keyboardFrameSideResize 1s ease-in-out forwards;
+}
+
+@keyframes keyboardFrameSideResize {
+    from {
+        height: var(--from-side-height);
+    }
+    to {
+        height: var(--to-side-height);
+    }
+}
+
+/* Keeps the bottom side under the frame while the frame grows upward (for the function row). */
+.keyboard-frame-side-bottom.bottom-skew.animating {
+    animation: isoBottomResize 1s ease-in-out forwards, keyboardFrameBottomMove 1s ease-in-out forwards;
+}
+
+@keyframes keyboardFrameBottomMove {
+    from {
+        y: var(--from-height);
+    }
+    to {
+        y: var(--to-height);
     }
 }
 

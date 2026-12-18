@@ -5,6 +5,7 @@ export const isKeyboardSymbol = (label: string) => keyboardSymbols.includes(labe
 // Let's just both allow names and symbols for some key, since this is currently only for formatting the label nicely.
 const keyboardNames = [
     "Esc", "Tab", "Backspace", "CAPS", "Delete", "Enter", "Space", "Shift", "Ctrl", "Alt", "Fn", "Cmd", "Opt", "AltGr", "Menu",
+    "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
 ];
 
 export const isKeyName = (label: string) => keyboardNames.includes(label);

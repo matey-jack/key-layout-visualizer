@@ -1,6 +1,14 @@
 import './LayoutArea.css';
 import type {Signal} from "@preact/signals";
-import {type AppState, HarmonicVariant, isSplit, type LayoutOptions, PlankVariant} from "../app-model.ts";
+import {useRef} from "preact/hooks";
+import {
+    type AppState,
+    HarmonicVariant,
+    hasFunctionRow,
+    isSplit,
+    type LayoutOptions,
+    PlankVariant,
+} from "../app-model.ts";
 import {
     type FlexMapping,
     type KeyPosition,
@@ -13,7 +21,8 @@ import {
 import {AnsiLayoutOptions} from "./AnsiLayoutOptions.tsx";
 import {ErgoplankLayoutOptions} from "./ErgoplankLayoutOptions.tsx";
 import {HarmonicLayoutOptions} from "./HarmonicLayoutOptions.tsx";
-import {BigramLines, Keyboard, KeyboardSvg, StaggerLines} from "./KeyboardSvg.tsx";
+import {functionRowPositions, withFunctionRowLabels} from "./function-row.ts";
+import {BigramLines, FunctionRow, Keyboard, KeyboardSvg, StaggerLines} from "./KeyboardSvg.tsx";
 import {
     defaultTotalWidth,
     fillMapping,
@@ -68,8 +77,12 @@ function renderKeyboard(
         // As certain as the filled char map above: both exist exactly when a keymap type matched.
         charMap = colloquialiseCharMap(charMap, lm, findMatchingKeymapType(lm, mapping)!.typeId);
     }
-    // Last, because the spare keys it spends are the ones the colloquial rearrangement leaves.
+    // After the colloquial step, because the spare keys it spends are the ones that one leaves.
     charMap = placeNavKeys(charMap, hasNumberRow(lm), navReplacements);
+    // Last, because the nav keys place Delete and Insert better, and this only takes what they leave.
+    if (hasFunctionRow(layout)) {
+        charMap = withFunctionRowLabels(charMap, lm);
+    }
     return {
         layoutModel: lm,
         charMap,
@@ -94,6 +107,16 @@ export function LayoutArea({appState}: LayoutAreaProps) {
     ).positions;
     const keyMovements = getKeyMovements(previousPositions, current.positions);
 
+    // The previous board is rendered with the current options, so it can't tell whether the
+    // function row was just switched on or off. Remembering the last drawn row can.
+    const functionRow = hasFunctionRow(layout.value)
+        ? functionRowPositions(current.layoutModel, isSplit(layout.value), defaultTotalWidth)
+        : [];
+    const lastFunctionRow = useRef<KeyPosition[]>([]);
+    const functionRowMovements = getKeyMovements(lastFunctionRow.current, functionRow);
+    const functionRowFrame = {prev: lastFunctionRow.current.length > 0, next: functionRow.length > 0};
+    lastFunctionRow.current = functionRow;
+
     const {setLayout, mappingDiff, bigramMovements, vizType, setMapping, navSide} = appState;
     const keyLevels = vizType.value === VisualizationType.MappingShiftLevels
         ? getKeyLevels(current.layoutModel, current.positions, current.charMap,
@@ -107,7 +130,8 @@ export function LayoutArea({appState}: LayoutAreaProps) {
             <TopBar layout={layout.value} setLayout={setLayout}/>
             <div class="layout-area-svg-container">
                 <div class={"layout-area-svg-fader " + (isTradeoff ? "hide" : "show")}>
-                    <KeyboardSvg vizType={vizType.value} keyMovements={keyMovements} showFrame={showFrame} totalWidth={defaultTotalWidth} hexagons={hexagons}>
+                    <KeyboardSvg vizType={vizType.value} keyMovements={keyMovements} showFrame={showFrame} totalWidth={defaultTotalWidth} hexagons={hexagons}
+                                 functionRow={functionRowFrame}>
                         <Keyboard
                             layoutModel={layoutModel.value}
                             prevLayoutModel={prevLayoutModel.value}
@@ -126,6 +150,8 @@ export function LayoutArea({appState}: LayoutAreaProps) {
                                 <BigramLines bigrams={bigramMovements.value} hexagons={hexagons}/>
                             }
                         </Keyboard>
+                        <FunctionRow layoutModel={layoutModel.value} keyMovements={functionRowMovements}
+                                     vizType={vizType.value}/>
                     </KeyboardSvg>
                 </div>
                 <div class={"layout-area-svg-fader " + (isTradeoff ? "show" : "hide")}>

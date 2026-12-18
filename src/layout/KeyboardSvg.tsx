@@ -23,6 +23,7 @@ import {
 } from "./layout-functions.ts";
 import type {KeyLevels} from "../mapping/key-level-functions.ts";
 import {formatDecimal} from '../library/math.ts';
+import {functionKeyColor, functionRowOffset} from "./function-row.ts";
 
 interface KeyboardSvgProps {
     vizType: VisualizationType;
@@ -31,12 +32,14 @@ interface KeyboardSvgProps {
     // Total width (in key units) of the SVG grid; the keyboard is laid out and centered within it.
     totalWidth: number;
     hexagons?: boolean;
+    // Whether the previous and the current board have a function row, which the frame grows upward to hold.
+    functionRow?: {prev: boolean, next: boolean};
     children?: ComponentChildren;
 }
 
 // Our largest keyboards are 16u wide (Ergoboard), while all keyboards are 5u high.
 // Adding 1u of wiggle room all around suggests a ratio of 7:17 for the SVG grid.
-export const KeyboardSvg = ({vizType, keyMovements, showFrame, totalWidth, hexagons, children}: KeyboardSvgProps) => {
+export const KeyboardSvg = ({vizType, keyMovements, showFrame, totalWidth, hexagons, functionRow, children}: KeyboardSvgProps) => {
     const clazz = vizType === VisualizationType.LayoutPlain || vizType === VisualizationType.LayoutAngle ? "viz-plain" : "";
     const keyboardPadding = 20;
     const nextDims = getRectDimensions(keyMovements.map((m) => m.next));
@@ -45,6 +48,8 @@ export const KeyboardSvg = ({vizType, keyMovements, showFrame, totalWidth, hexag
     // keyUnit total) stay the same, so a non-hex board keeps its original 5*keyUnit height.
     const rowPitch = hexagons ? hexRowPitch : keyUnit;
     const frameHeight = 4 * rowPitch + keyUnit + 2 * keyboardPadding;
+    const prevTopExtra = functionRow?.prev ? functionRowOffset * keyUnit : 0;
+    const nextTopExtra = functionRow?.next ? functionRowOffset * keyUnit : 0;
     const prevFrameX = prevDims.x - keyboardPadding;
     const prevFrameWidth = prevDims.width + 2 * keyboardPadding;
     const nextFrameX = nextDims.x - keyboardPadding;
@@ -52,10 +57,14 @@ export const KeyboardSvg = ({vizType, keyMovements, showFrame, totalWidth, hexag
     const frameGroupStyle = {
         '--from-x': `${prevFrameX}px`,
         '--to-x': `${nextFrameX}px`,
-        '--from-y': `${-keyboardPadding}px`,
-        '--to-y': `${-keyboardPadding}px`,
+        '--from-y': `${-keyboardPadding - prevTopExtra}px`,
+        '--to-y': `${-keyboardPadding - nextTopExtra}px`,
         '--from-width': `${prevFrameWidth}px`,
         '--to-width': `${nextFrameWidth}px`,
+        '--from-height': `${frameHeight + prevTopExtra}px`,
+        '--to-height': `${frameHeight + nextTopExtra}px`,
+        '--from-side-height': `${frameHeight + prevTopExtra - keycapCornerRadius / 2}px`,
+        '--to-side-height': `${frameHeight + nextTopExtra - keycapCornerRadius / 2}px`,
         '--from-bottom-width': `${prevFrameWidth - keycapCornerRadius / 2}px`,
         '--to-bottom-width': `${nextFrameWidth - keycapCornerRadius / 2}px`,
         transform: `translate(var(--from-x), var(--from-y))`,
@@ -63,30 +72,30 @@ export const KeyboardSvg = ({vizType, keyMovements, showFrame, totalWidth, hexag
     };
 
     return <div>
-        <svg viewBox={`0 -50 ${totalWidth * keyUnit} 600`}
+        <svg viewBox={`0 ${-50 - nextTopExtra} ${totalWidth * keyUnit} ${600 + nextTopExtra}`}
              class={`keyboard-svg ${clazz}`}>
             <title>Keyboard Layout Diagram</title>
-            {showFrame && <g className="keyboard-frame-group animating" key={`${nextDims.x}-${nextDims.width}`} style={frameGroupStyle}>
+            {showFrame && <g className="keyboard-frame-group animating" key={`${nextDims.x}-${nextDims.width}-${nextTopExtra}`} style={frameGroupStyle}>
                 {isLayoutViz(vizType) && <>
                     {/* Left side of frame (isometric) */}
                     <rect
-                        className="keyboard-frame keyboard-frame-side-left left-skew"
+                        className="keyboard-frame keyboard-frame-side-left left-skew animating"
                         x={-isometric3dOffset}
                         y={keycapCornerRadius / 2}
                         width={isometric3dOffset}
-                        height={frameHeight - keycapCornerRadius / 2}/>
+                        height={frameHeight + nextTopExtra - keycapCornerRadius / 2}/>
                     {/* Bottom side of frame (isometric) */}
                     <rect
                         className="keyboard-frame keyboard-frame-side-bottom bottom-skew animating"
                         x={0}
-                        y={frameHeight}
+                        y={frameHeight + nextTopExtra}
                         height={isometric3dOffset}/>
                 </>}
                 {/* Top face of frame (main) */}
                 <rect class="keyboard-frame animating"
                     x={0}
                     y={0}
-                    height={frameHeight}
+                    height={frameHeight + nextTopExtra}
                     rx={keycapCornerRadius}
                     ry={keycapCornerRadius}
                 />
@@ -312,6 +321,39 @@ export function Keyboard({children, ...rest}: KeyboardProps) {
         {children}
         <KeyboardLayer {...rest} layer="label"/>
     </>;
+}
+
+export interface FunctionRowProps {
+    layoutModel: LayoutModel;
+    keyMovements: KeyMovement[];
+    vizType: VisualizationType;
+}
+
+// The function row has no entries in the model's matrices, so it gets none of the
+// per-key visualizations: just its colour, and the unit size the key size view shows.
+export function FunctionRow({layoutModel, keyMovements, vizType}: FunctionRowProps) {
+    const layers: ('base' | 'label')[] = ['base', 'label'];
+    return layers.map((layer) => keyMovements.map((movement) => {
+        const {label} = movement.next ?? movement.prev!;
+        const keySizeViz = vizType === VisualizationType.LayoutKeySize;
+        const newRow = movement.next?.row ?? getEntryOrExitRow(movement.prev!.row);
+        const newCol = movement.next?.colPos ?? movement.prev!.colPos;
+        return <Key
+            label={keySizeViz ? "" : label}
+            backgroundClass={keySizeViz ? (getKeySizeClass(1) ?? "") : functionKeyColor(layoutModel, label)}
+            row={newRow}
+            col={newCol}
+            width={1}
+            height={1}
+            showHomeMarker={false}
+            prevRow={movement.prev?.row ?? getEntryOrExitRow(movement.next!.row)}
+            prevCol={movement.prev?.colPos ?? movement.next!.colPos}
+            prevWidth={1}
+            vizType={vizType}
+            layer={layer}
+            key={`${label}-${newRow}-${newCol}-${layer}`}
+        />
+    }));
 }
 
 export function getEffortClass(effort: number | null) {
